@@ -1,0 +1,59 @@
+FROM rust:1.68 AS builder
+
+
+# Create appuser
+ENV USER=plumdacd
+ENV UID=10001
+
+RUN adduser \
+    --disabled-password \
+    --gecos "" \
+    --home "/nonexistent" \
+    --shell "/sbin/nologin" \
+    --no-create-home \
+    --uid "${UID}" \
+    "${USER}"
+
+
+
+
+WORKDIR ./dacd
+
+
+COPY ./ .
+
+
+# COPY /config ./
+COPY /docker/cert/AvayaITrootCA2.crt /usr/local/share/ca-certificates/
+COPY /docker/cert/AvayaITserverCA2.crt /usr/local/share/ca-certificates/
+COPY /docker/cert/Zscaler.crt /usr/local/share/ca-certificates/
+run update-ca-certificates
+
+RUN apt-get update 
+run apt-get install -y protobuf-compiler
+
+RUN cargo build --release
+# RUN strip -s  /target/release/dacd
+
+# FROM scratch
+FROM redhat/ubi8-minimal
+
+
+ 
+# Import from builder.
+COPY --from=builder /etc/passwd /etc/passwd
+COPY --from=builder /etc/group /etc/group
+
+WORKDIR ./dacd
+
+COPY --from=builder /dacd/target/release/dacd ./
+
+# COPY --from=builder /dacd/config ./config
+
+
+
+RUN chown -R plumdacd:plumdacd ./
+
+USER plumdacd:plumdacd
+
+CMD /dacd/dacd
