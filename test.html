@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="myApp">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AngularJS Data Fetch</title>
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <style>
+        table {
+            width: 50%;
+            border-collapse: collapse;
+        }
+        th, td {
+            border: 1px solid #dddddd;
+            text-align: left;
+            padding: 8px;
+        }
+    </style>
+</head>
+<body ng-controller="MainController">
+
+    <h1>User Data from SQL Server</h1>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr ng-repeat="record in callinfo">
+                <td>{{ record.call_id }}</td>
+                <td>{{ record.call_date_time }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <script>
+        angular.module('myApp', [])
+            .controller('MainController', ['$scope', '$http', function($scope, $http) {
+                $scope.callinfo = [];
+
+                // 获取用户数据
+                $http.get('http://localhost:8090/api/getcallinfo')
+                    .then(function(response) {
+                        $scope.callinfo = response.data;
+                        console.info($scope.callinfo)
+                    }, function(error) {
+                        console.error("Error fetching data:", error);
+                    });
+            }]);
+    </script>
+</body>
+</html>
